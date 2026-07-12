@@ -1,0 +1,22 @@
+# Claude Code
+.claude/
+
+# Bitácora de sesiones (local)
+HANDOFF.md
+
+# Node-RED runtime data (flows se versiona, el resto no)
+nodered/data/
+nodered/.config*
+nodered/node_modules/
+nodered/package-lock.json
+
+# Mosquitto runtime
+mosquitto/data/
+mosquitto/log/
+
+# Docker
+.env
+
+# OS
+.DS_Store
+Thumbs.db
