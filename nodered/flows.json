@@ -21,7 +21,11 @@
     "inputs": 0,
     "x": 140,
     "y": 100,
-    "wires": [["parse_fn"]]
+    "wires": [
+      [
+        "parse_fn"
+      ]
+    ]
   },
   {
     "id": "parse_fn",
@@ -36,7 +40,12 @@
     "libs": [],
     "x": 340,
     "y": 100,
-    "wires": [["debug_out", "motor_fn"]]
+    "wires": [
+      [
+        "debug_out",
+        "motor_fn"
+      ]
+    ]
   },
   {
     "id": "debug_out",
@@ -59,8 +68,8 @@
     "id": "motor_fn",
     "type": "function",
     "z": "tab1",
-    "name": "motor ZUPT",
-    "func": "const G=9.81, DT=0.05,\n  ALPHA=0.9, // ponytail: HP alpha; toward 1.0 passes lower freqs\n  ZUPT=0.3,  // ponytail: ZUPT thresh m/s²; tighten if over-sensitive\n  SCALE=50,  // ponytail: px per (m/s); tune for sensor gain\n  CLAMP=150;\n\nif(msg.payload==='reset'){context.set('s',null);return null;}\n\nconst{x,y,z}=msg.payload;\nlet s=context.get('s')||{hx:0,hy:0,vx:0,vy:0,px:0,py:0,rx:x,ry:y};\n\nconst mag=Math.sqrt(x*x+y*y+z*z);\nif(Math.abs(mag-G)<ZUPT){\n  s.vx=0; s.vy=0;\n}else{\n  const fx=ALPHA*(s.hx+x-s.rx);\n  const fy=ALPHA*(s.hy+y-s.ry);\n  s.hx=fx; s.hy=fy;\n  s.vx=Math.max(-5,Math.min(5,s.vx+fx*DT));\n  s.vy=Math.max(-5,Math.min(5,s.vy+fy*DT));\n  s.px=Math.max(-CLAMP,Math.min(CLAMP,s.px+s.vx*DT*SCALE));\n  s.py=Math.max(-CLAMP,Math.min(CLAMP,s.py+s.vy*DT*SCALE));\n}\ns.rx=x; s.ry=y;\ncontext.set('s',s);\n\nmsg.payload={\n  tx:Math.round(s.px),\n  ty:Math.round(s.py),\n  angle:Math.round(Math.atan2(y,x)*180/Math.PI),\n  still:Math.abs(mag-G)<ZUPT\n};\nreturn msg;",
+    "name": "motor tilt",
+    "func": "// ponytail: desviación-gravedad normalizada — sin atan2, sin drift, sin gimbal lock.\nconst ALPHA = 0.85;   // suavizado LP\nconst SCALE = 150;    // px por unidad de gravedad (1.0 = 90° de tilt)\nconst CLAMP = 150;\n\nif (msg.payload === 'reset') {\n  const g = context.get('g');\n  if (g) context.set('ref', {x:g.x, y:g.y, z:g.z});\n  return null;\n}\n\nconst {x, y, z} = msg.payload;\nlet g = context.get('g') || {x, y, z};\ng.x = ALPHA*g.x + (1-ALPHA)*x;\ng.y = ALPHA*g.y + (1-ALPHA)*y;\ng.z = ALPHA*g.z + (1-ALPHA)*z;\ncontext.set('g', g);\n\nif (!context.get('ref')) context.set('ref', {x:g.x, y:g.y, z:g.z});\nconst ref = context.get('ref');\n\nconst norm  = Math.sqrt(g.x**2   + g.y**2   + g.z**2)   || 9.81;\nconst rnorm = Math.sqrt(ref.x**2 + ref.y**2 + ref.z**2) || 9.81;\n\n// sin(ángulo de tilt) en cada eje relativo al ref — sin atan2, continuo en todo rango\nconst dx = -(g.x/norm - ref.x/rnorm);\nconst dy = -(g.y/norm - ref.y/rnorm);  // negado: tilt arriba → puntero arriba\n\nconst tx = Math.max(-CLAMP, Math.min(CLAMP, Math.round(dx * SCALE)));\nconst ty = Math.max(-CLAMP, Math.min(CLAMP, Math.round(dy * SCALE)));\n\nmsg.payload = {tx, ty, angle: Math.round(tx*90/CLAMP), still: Math.abs(tx)<10 && Math.abs(ty)<10};\nreturn msg;",
     "outputs": 1,
     "noerr": 0,
     "initialize": "",
@@ -68,7 +77,11 @@
     "libs": [],
     "x": 540,
     "y": 140,
-    "wires": [["ui_pointer"]]
+    "wires": [
+      [
+        "ui_pointer"
+      ]
+    ]
   },
   {
     "id": "ui_btn",
@@ -92,7 +105,11 @@
     "topicType": "str",
     "x": 340,
     "y": 220,
-    "wires": [["motor_fn"]]
+    "wires": [
+      [
+        "motor_fn"
+      ]
+    ]
   },
   {
     "id": "ui_pointer",
@@ -111,7 +128,9 @@
     "className": "",
     "x": 760,
     "y": 140,
-    "wires": [[]]
+    "wires": [
+      []
+    ]
   },
   {
     "id": "ui_tab1",
