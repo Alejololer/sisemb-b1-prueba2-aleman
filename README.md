@@ -1,24 +1,24 @@
 # SISEMB-B1 Prueba 2 — Visualizador de orientación (Wiimote)
 
-Visualiza la orientación del teléfono en tiempo real: los acelerómetros del dispositivo publican datos vía MQTT y Node-RED los procesa con un motor ZUPT para mover un puntero SVG en el dashboard.
+Visualiza la orientación del teléfono en tiempo real: la PWA captura el acelerómetro del dispositivo, publica vía MQTT WebSocket y Node-RED mueve un puntero SVG en el dashboard.
 
 ## Arquitectura
 
 ```
-[Teléfono]
-    │  Sensor Logger → MQTT publish
+[Teléfono — PWA]
+    │  DeviceMotion API → MQTT sobre WebSocket (:9001)
     ▼
-[Mosquitto :1883]
+[Mosquitto :1883 / :9001]
     │
     ▼
 [Node-RED :1880]
-  parse_accel → motor ZUPT → SVG puntero
+  parse_accel → motor tilt → SVG puntero
 ```
 
 ## Requisitos
 
 - Docker Desktop
-- [Sensor Logger](https://www.tszheichoi.com/sensorlogger) (iOS/Android)
+- Teléfono en la misma red WiFi que el PC
 - IP local del PC (`ipconfig` → IPv4 de la interfaz de red activa)
 
 ## Levantar el stack
@@ -29,29 +29,36 @@ docker compose up -d
 
 Dashboard en: `http://localhost:1880/ui`
 
-## Configurar Sensor Logger
+## Aplicación móvil (PWA)
 
-1. Abrir Sensor Logger → **Settings → Data Streaming**
-2. Protocolo: **MQTT**
-3. Host: `<IP_del_PC>`, puerto `1883`
-4. Topic: `sensor-logger`
-5. Sensores: activar **Accelerometer**
-6. Iniciar streaming
+Abre en el navegador del teléfono:
 
-> Alternativa con payload plano `{"x","y","z"}`: IoT MQTT Panel o MQTT Dash, mismo broker y tópico.
+```
+http://<IP_del_PC>:1880/index.html
+```
 
-## Motor ZUPT
+1. El broker ya está pre-configurado (`ws://<IP>:9001`)
+2. Pulsa **Conectar y transmitir**
+3. En iOS: acepta el permiso de movimiento cuando aparezca el diálogo
+4. Mueve el teléfono y observa el puntero en el dashboard
 
-El nodo `motor ZUPT` en Node-RED implementa:
+> El archivo `nodered/pwa/index.html` se sirve directamente desde Node-RED (httpStatic). No requiere instalar ninguna app.
+
+## Motor tilt
+
+El nodo `motor tilt` calcula la posición del puntero a partir del **ángulo de inclinación gravitacional**, sin integración y sin drift:
+
+```
+posición = (g_actual/|g| − g_ref/|g_ref|) × SCALE
+```
 
 | Constante | Valor | Ajuste |
 |-----------|-------|--------|
-| `ZUPT`    | 0.3 m/s² | Umbral de quietud; bajar si detecta movimiento en reposo |
-| `ALPHA`   | 0.9  | Coeficiente HP; acercar a 1.0 para menor filtrado |
-| `SCALE`   | 50 px/(m/s) | Sensibilidad del puntero |
+| `ALPHA`   | 0.85  | Suavizado LP; bajar para respuesta más rápida |
+| `SCALE`   | 150 px | Sensibilidad; 150 px = 90° de inclinación |
 | `CLAMP`   | ±150 px | Límite del área de visualización |
 
-Botón **Recentrar** en el dashboard reinicia posición y velocidad.
+Botón **Recentrar** en el dashboard fija la posición actual como centro (0, 0).
 
 ## Pruebas
 
@@ -59,16 +66,16 @@ Botón **Recentrar** en el dashboard reinicia posición y velocidad.
 node test/pointer.test.js
 ```
 
-Verifica ZUPT, desplazamiento, clamp y reset.
-
 ## Estructura
 
 ```
 .
 ├── docker-compose.yml
-├── mosquitto/config/mosquitto.conf
+├── mosquitto/config/mosquitto.conf   # listeners 1883 (MQTT) y 9001 (WS)
 ├── nodered/
 │   ├── flows.json
-│   └── package.json
+│   ├── package.json
+│   └── pwa/
+│       └── index.html                # PWA acelerómetro → MQTT
 └── test/pointer.test.js
 ```
