@@ -23,7 +23,33 @@ Visualizador de orientación del teléfono (estilo Wiimote) usando los aceleróm
 ## Tópicos MQTT
 | Tópico | Payload | Descripción |
 |--------|---------|-------------|
-| `phone/accel` | `{"x":0.0,"y":0.0,"z":0.0}` | Aceleración en m/s² |
+| `sensor-logger` | ver abajo | Payload real de Sensor Logger |
+
+### Payload real (Sensor Logger)
+```json
+{
+  "messageId": 0,
+  "sessionId": "abc123",
+  "deviceId": "mi-telefono",
+  "payload": [
+    {
+      "name": "Accelerometer",
+      "time": 1640000000000000000,
+      "values": { "x": 0.12, "y": -0.45, "z": 9.81 }
+    }
+  ]
+}
+```
+
+### Mapeo híbrido (función Node-RED)
+El nodo función extrae `x/y/z` tanto del formato Sensor Logger (`payload[].values`)
+como del formato plano (`{x,y,z}`) para tolerancia:
+```js
+const d = msg.payload;
+const v = d.payload?.[0]?.values ?? d;
+msg.payload = { x: v.x, y: v.y, z: v.z };
+return msg;
+```
 
 ## Estructura de archivos
 ```
@@ -44,10 +70,8 @@ docker compose down           # bajar stack
 ```
 
 ## App móvil
-Cualquier app que publique MQTT con acceso al acelerómetro sirve:
-- **IoT MQTT Panel** (Android/iOS) — configurable sin código
-- **MQTT Dash** (Android)
-- Script Python en el teléfono con `paho-mqtt` si se tiene Termux
+- **Sensor Logger** (iOS/Android) — app recomendada; configurar broker IP:1883, tópico `sensor-logger`
+- **IoT MQTT Panel** / **MQTT Dash** — alternativas con payload plano `{"x","y","z"}`
 
 ## Dashboard Node-RED
 - URL: `http://localhost:1880/ui`
