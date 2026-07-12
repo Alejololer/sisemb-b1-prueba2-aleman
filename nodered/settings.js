@@ -150,7 +150,7 @@ module.exports = {
      * The following property can be used to listen on a specific interface. For
      * example, the following would only allow connections from the local machine.
      */
-    //uiHost: "127.0.0.1",
+    uiHost: "0.0.0.0",
 
     /** The maximum size of HTTP request that will be accepted by the runtime api.
      * Default: 5mb
@@ -294,10 +294,8 @@ module.exports = {
      *   be available to logged in users of node-red editor
     */
     diagnostics: {
-        /** enable or disable diagnostics endpoint. Must be set to `false` to disable */
         enabled: true,
-        /** enable or disable diagnostics display in the node-red editor. Must be set to `false` to disable */
-        ui: true,
+        ui: false,
     },
     /** Configure runtimeState options
      * - enabled:  When `enabled` is `true` flows runtime can be Started/Stopped
@@ -521,7 +519,7 @@ module.exports = {
     //fileWorkingDirectory: "",
 
     /** Allow the Function node to load additional npm modules directly */
-    functionExternalModules: true,
+    functionExternalModules: false,
 
 
     /**
